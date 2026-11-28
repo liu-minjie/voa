@@ -95,7 +95,7 @@ class MusicPlayer {
     this.currentFilename = '';
     this.playlist = [];
     this.currentIndex = 0;
-    this.loopMode = 'sequence';
+    this.loopMode = localStorage.getItem('playerLoopMode') || 'sequence';
 
     this.playEndTimer = null;
     this.playCheckInterval = null;
@@ -674,6 +674,7 @@ class MusicPlayer {
   toggleLoop() {
     this.loopMode = this.loopMode === 'sequence' ? 'single' : 
       this.loopMode === 'single' ?  'shuffle' : 'sequence';
+    localStorage.setItem('playerLoopMode', this.loopMode);
     this.updateLoopBtn();
   }
 
