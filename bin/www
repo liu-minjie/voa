@@ -4,16 +4,28 @@ const config = require('../config');
 const https = require('https');
 const path = require('path');
 const fs = require('fs');
+const crashLog = path.join(__dirname, '../logs/crash.log');
+function writeCrash(label, err) {
+  const line = `[${new Date().toISOString()}] ${label}\n${err && err.stack ? err.stack : err}\n\n`;
+  fs.appendFileSync(crashLog, line);
+}
+process.on('uncaughtException', (err) => { writeCrash('uncaughtException', err); process.exit(1); });
+process.on('unhandledRejection', (reason) => { writeCrash('unhandledRejection', reason); process.exit(1); });
+process.on('SIGTERM', () => { writeCrash('SIGTERM received', new Error('graceful shutdown')); process.exit(0); });
+
+
+
 const app = require('../app');
 const options = {
     key: fs.readFileSync(path.join(__dirname, './key.pem')),
     cert: fs.readFileSync(path.join(__dirname, './cert.pem'))
 };
+
 app.set('port', config.port || process.env.PORT || 3330);
 
 const server = https.createServer(options, app);
 server.listen(app.get('port'), function () {
-   const util = require('../util');
+  const util = require('../util');
   const logger = util.logger.voa;
 
   logger.info(`NODE_ENV = ${process.env.NODE_ENV}`);
@@ -22,4 +34,9 @@ server.listen(app.get('port'), function () {
 
 
 
+
 module.exports = server;
+
+
+
+

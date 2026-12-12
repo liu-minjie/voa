@@ -10,7 +10,18 @@ const util = require('./util');
 const app = express();
 const Handlebars = require('handlebars');
 
-
+// 客户端断开或响应已结束时，模板渲染的异步回调仍会写响应，触发 'error' 事件；
+// 若没有监听者，Node 会将其作为未捕获异常抛出，导致整个进程退出。
+// 这里统一捕获并记录，只让该请求失败，不影响服务整体存活。
+app.use((req, res, next) => {
+  res.on('error', (err) => {
+    util.logger.voa.error(err, 'response write error');
+  });
+  req.on('error', (err) => {
+    util.logger.voa.error(err, 'request error');
+  });
+  next();
+});
 
 // define the template engine
 app.engine('html', function (filePath, options, callback) {
